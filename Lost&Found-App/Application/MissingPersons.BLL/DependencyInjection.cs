@@ -12,10 +12,12 @@ public static class DependencyInjection {
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
         // Repositories
         services.AddScoped<IReportRepository, ReportRepository>();
-
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IReportFlagRepository, ReportFlagRepository>();
         // Services
         services.AddScoped<IReportService, ReportService>();
-
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IReportFlagService, ReportFlagService>();
         // Validators
         services.AddValidatorsFromAssemblyContaining<CreateReportDtoValidator>();
 
