@@ -1,8 +1,127 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="hero-section shadow-sm mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge bg-primary mb-2 px-3 py-2">Missing Persons &amp; Lost and Found Platform</span>
+            <h1 class="display-5 fw-bold mb-3">Reuniting Families &amp; Returning Lost Belongings</h1>
+            <p class="lead text-light opacity-75 mb-4">
+                Search active missing person and lost item reports across Egypt, or submit a new report to help connect people with what matters most.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="#reports-section" class="btn btn-light btn-lg fw-semibold px-4">Browse Reports</a>
+                @if(User.Identity?.IsAuthenticated != true) {
+                    <a asp-controller="Accounts" asp-action="Register" class="btn btn-outline-light btn-lg px-4">Join Now</a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4 d-none d-lg-block text-center">
+            <div class="p-4 rounded-4 bg-white bg-opacity-10 border border-light border-opacity-25">
+                <h2 class="display-6 fw-bold mb-1">@Model.Reports.TotalCount</h2>
+                <p class="mb-0 text-light opacity-75">Total Active Reports</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="container px-lg-4 mb-5">
+    <div class="search-card shadow-sm p-4">
+        <form asp-controller="Home" asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Report Type</label>
+                <select name="ReportType" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="Lost" selected="@(Model.Filter.ReportType == "Lost")">Lost</option>
+                    <option value="Found" selected="@(Model.Filter.ReportType == "Found")">Found</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-semibold">Category</label>
+                <select name="TargetType" class="form-select">
+                    <option value="">Persons &amp; Items</option>
+                    <option value="Person" selected="@(Model.Filter.TargetType == "Person")">Person</option>
+                    <option value="Item" selected="@(Model.Filter.TargetType == "Item")">Item</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label fw-semibold">City</label>
+                <input type="text" name="City" value="@Model.Filter.City" class="form-control" placeholder="e.g. Cairo, Zagazig, Alexandria..." />
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">Search</button>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
 </div>
+
+<section id="reports-section" class="mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Recent Reports</h3>
+            <p class="text-muted mb-0">Showing @Model.Reports.Items.Count of @Model.Reports.TotalCount reports</p>
+        </div>
+    </div>
+
+    @if(!Model.Reports.Items.Any()) {
+        <div class="text-center py-5 bg-white rounded-4 border">
+            <h5 class="fw-bold text-secondary">No reports found matching your search</h5>
+            <p class="text-muted mb-3">Try clearing your filters or searching in another city.</p>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">View All Reports</a>
+        </div>
+    } else {
+        <div class="row g-4">
+            @foreach(var report in Model.Reports.Items) {
+                var primaryImage = report.Images.FirstOrDefault()?.ImageUrl
+                    ?? "https://placehold.co/600x400/e2e8f0/475569?text=No+Image";
+                var typeBadgeClass = report.ReportType == "Lost" ? "badge-lost" : "badge-found";
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="card report-card h-100">
+                        <div class="position-relative">
+                            <img src="@primaryImage" class="report-card-img" alt="@report.Title"
+                                 onerror="this.src='https://placehold.co/600x400/e2e8f0/475569?text=Lost+%26+Found';" />
+                            <span class="badge @typeBadgeClass position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill">
+                                @report.ReportType
+                            </span>
+                            <span class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-3 px-3 py-2 rounded-pill">
+                                @report.TargetType
+                            </span>
+                        </div>
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title fw-bold mb-2">@report.Title</h5>
+                            <p class="card-text text-muted small flex-grow-1">
+                                @(report.Description.Length > 110 ? report.Description.Substring(0, 110) + "..." : report.Description)
+                            </p>
+                            <div class="border-top pt-3 mt-2 d-flex justify-content-between align-items-center small text-secondary">
+                                <span><strong>City:</strong> @(report.City ?? "N/A")</span>
+                                <span>@(report.EventDate?.ToString("dd MMM yyyy") ?? "")</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if(Model.Reports.TotalPages > 1) {
+            <nav class="mt-5" aria-label="Reports pagination">
+                <ul class="pagination justify-content-center">
+                    @for(int i = 1; i <= Model.Reports.TotalPages; i++) {
+                        <li class="page-item @(i == Model.Reports.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-controller="Home"
+                               asp-action="Index"
+                               asp-route-Page="@i"
+                               asp-route-ReportType="@Model.Filter.ReportType"
+                               asp-route-TargetType="@Model.Filter.TargetType"
+                               asp-route-City="@Model.Filter.City">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    }
+</section>
