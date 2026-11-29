@@ -14,10 +14,16 @@ public static class DependencyInjection {
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IReportFlagRepository, ReportFlagRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+
+
         // Services
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IReportFlagService, ReportFlagService>();
+        services.AddScoped<IUserService, UserService>();
+
+
         // Validators
         services.AddValidatorsFromAssemblyContaining<CreateReportDtoValidator>();
 

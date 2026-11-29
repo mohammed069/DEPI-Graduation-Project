@@ -17,6 +17,7 @@ builder.Services.AddDbContext<LostFoundContext>(options =>
 
 builder.Services.AddIdentity<User,IdentityRole<int>>().AddEntityFrameworkStores<LostFoundContext>().AddDefaultTokenProviders();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddBLL();
 
 var app = builder.Build();
 using (var scope=app.Services.CreateScope())
