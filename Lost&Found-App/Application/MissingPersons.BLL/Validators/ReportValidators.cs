@@ -1,12 +1,7 @@
 ﻿namespace MissingPersons.BLL.Validators;
 
-public class CreateReportDtoValidator : AbstractValidator<CreateReportDto>
-{
-    private static readonly string[] AllowedGenders = { "Male", "Female", "Unknown" };
-
-    public CreateReportDtoValidator()
-    {
-        // ===== بيانات البلاغ الأساسية =====
+public class CreateReportDtoValidator : AbstractValidator<CreateReportDto> {
+    public CreateReportDtoValidator() {
         RuleFor(x => x.UserId).GreaterThan(0)
             .WithMessage("User is required.");
 
@@ -29,7 +24,6 @@ public class CreateReportDtoValidator : AbstractValidator<CreateReportDto>
             .LessThanOrEqualTo(_ => DateTime.Now)
             .WithMessage("Event date cannot be in the future.");
 
-        // ===== الموقع =====
         RuleFor(x => x.Latitude).InclusiveBetween(-90, 90)
             .When(x => x.Latitude.HasValue);
 
@@ -40,7 +34,6 @@ public class CreateReportDtoValidator : AbstractValidator<CreateReportDto>
             .Must(x => x.Latitude.HasValue == x.Longitude.HasValue)
             .WithMessage("Latitude and Longitude must be provided together.");
 
-        // ===== قاعدة: Person أو Item مش الاتنين =====
         RuleFor(x => x.PersonDetail).NotNull()
             .When(x => x.TargetType == ReportConstants.Person)
             .WithMessage("Person details are required.");
@@ -57,7 +50,6 @@ public class CreateReportDtoValidator : AbstractValidator<CreateReportDto>
             .When(x => x.TargetType == ReportConstants.Item)
             .WithMessage("Person details are not allowed for an Item report.");
 
-        // ===== التفاصيل =====
         RuleFor(x => x.PersonDetail!)
             .SetValidator(new PersonDetailDtoValidator())
             .When(x => x.PersonDetail != null);
@@ -66,14 +58,12 @@ public class CreateReportDtoValidator : AbstractValidator<CreateReportDto>
             .SetValidator(new ItemDetailDtoValidator())
             .When(x => x.ItemDetail != null);
 
-        // الاسم مطلوب لو شخص مفقود (Lost)، اختياري لو شخص لقيناه (Found)
         RuleFor(x => x.PersonDetail!.PersonName).NotEmpty()
             .When(x => x.TargetType == ReportConstants.Person
                     && x.ReportType == ReportConstants.Lost
                     && x.PersonDetail != null)
             .WithMessage("Person name is required for a missing person.");
 
-        // ===== الصور =====
         RuleFor(x => x.Images)
             .Must(i => i.Count <= 5)
             .WithMessage("Maximum 5 images.");
@@ -88,12 +78,10 @@ public class CreateReportDtoValidator : AbstractValidator<CreateReportDto>
     }
 }
 
-public class PersonDetailDtoValidator : AbstractValidator<PersonDetailDto>
-{
+public class PersonDetailDtoValidator : AbstractValidator<PersonDetailDto> {
     private static readonly string[] AllowedGenders = { "Male", "Female", "Unknown" };
 
-    public PersonDetailDtoValidator()
-    {
+    public PersonDetailDtoValidator() {
         RuleFor(x => x.Age).InclusiveBetween(0, 120)
             .When(x => x.Age.HasValue);
 
@@ -104,6 +92,7 @@ public class PersonDetailDtoValidator : AbstractValidator<PersonDetailDto>
             .Must(g => AllowedGenders.Contains(g))
             .When(x => !string.IsNullOrEmpty(x.Gender))
             .WithMessage("Gender must be Male, Female or Unknown.");
+
         RuleFor(x => x.ContactPhoneForFamily)
             .Matches(@"^\+?[0-9]{10,15}$")
             .When(x => !string.IsNullOrEmpty(x.ContactPhoneForFamily))
@@ -111,10 +100,8 @@ public class PersonDetailDtoValidator : AbstractValidator<PersonDetailDto>
     }
 }
 
-public class ItemDetailDtoValidator : AbstractValidator<ItemDetailDto>
-{
-    public ItemDetailDtoValidator()
-    {
+public class ItemDetailDtoValidator : AbstractValidator<ItemDetailDto> {
+    public ItemDetailDtoValidator() {
         RuleFor(x => x.CategoryId).GreaterThan(0)
             .WithMessage("Category is required.");
 
@@ -125,12 +112,10 @@ public class ItemDetailDtoValidator : AbstractValidator<ItemDetailDto>
     }
 }
 
-public class ReportImageDtoValidator : AbstractValidator<ReportImageDto>
-{
+public class ReportImageDtoValidator : AbstractValidator<ReportImageDto> {
     private static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
-    public ReportImageDtoValidator()
-    {
+    public ReportImageDtoValidator() {
         RuleFor(x => x.ImageUrl).NotEmpty();
 
         RuleFor(x => x.ImageUrl)
@@ -139,34 +124,36 @@ public class ReportImageDtoValidator : AbstractValidator<ReportImageDto>
             .When(x => !string.IsNullOrEmpty(x.ImageUrl))
             .WithMessage("Image must be jpg, jpeg, png or webp.");
     }
-    public class UpdateReportDtoValidator : AbstractValidator<UpdateReportDto>
-    {
-        public UpdateReportDtoValidator()
-        {
-            RuleFor(x => x.Title).NotEmpty().MaximumLength(200);
+}
 
-            RuleFor(x => x.Description)
-                .NotEmpty().Must(d => !string.IsNullOrWhiteSpace(d))
-                .WithMessage("Description cannot be empty.");
+public class UpdateReportDtoValidator : AbstractValidator<UpdateReportDto> {
+    public UpdateReportDtoValidator() {
+        RuleFor(x => x.Title).NotEmpty().MaximumLength(200);
 
-            RuleFor(x => x.EventDate)
-                .LessThanOrEqualTo(_ => DateTime.Now)
-                .WithMessage("Event date cannot be in the future.");
+        RuleFor(x => x.Description)
+            .NotEmpty().Must(d => !string.IsNullOrWhiteSpace(d))
+            .WithMessage("Description cannot be empty.");
 
-            RuleFor(x => x.Latitude).InclusiveBetween(-90, 90)
-                .When(x => x.Latitude.HasValue);
-            RuleFor(x => x.Longitude).InclusiveBetween(-180, 180)
-                .When(x => x.Longitude.HasValue);
-            RuleFor(x => x)
-                .Must(x => x.Latitude.HasValue == x.Longitude.HasValue)
-                .WithMessage("Latitude and Longitude must be provided together.");
+        RuleFor(x => x.EventDate)
+            .LessThanOrEqualTo(_ => DateTime.Now)
+            .WithMessage("Event date cannot be in the future.");
 
-            RuleFor(x => x.PersonDetail!)
-                .SetValidator(new PersonDetailDtoValidator())
-                .When(x => x.PersonDetail != null);
-            RuleFor(x => x.ItemDetail!)
-                .SetValidator(new ItemDetailDtoValidator())
-                .When(x => x.ItemDetail != null);
-        }
+        RuleFor(x => x.Latitude).InclusiveBetween(-90, 90)
+            .When(x => x.Latitude.HasValue);
+
+        RuleFor(x => x.Longitude).InclusiveBetween(-180, 180)
+            .When(x => x.Longitude.HasValue);
+
+        RuleFor(x => x)
+            .Must(x => x.Latitude.HasValue == x.Longitude.HasValue)
+            .WithMessage("Latitude and Longitude must be provided together.");
+
+        RuleFor(x => x.PersonDetail!)
+            .SetValidator(new PersonDetailDtoValidator())
+            .When(x => x.PersonDetail != null);
+
+        RuleFor(x => x.ItemDetail!)
+            .SetValidator(new ItemDetailDtoValidator())
+            .When(x => x.ItemDetail != null);
     }
 }

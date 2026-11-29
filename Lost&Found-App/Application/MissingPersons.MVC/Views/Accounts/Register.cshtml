@@ -1,14 +1,11 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
-@model RegisterViewModel
+﻿@model RegisterViewModel
 @{
     ViewData["Title"] = "Register";
 }
 
 <h2>Register</h2>
 
-<form asp-action="Register" method="post" >
+<form asp-action="Register" method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 
     <div class="mb-3">
@@ -23,6 +20,11 @@
         <span asp-validation-for="Email" class="text-danger"></span>
     </div>
 
+    <div class="mb-3">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <input asp-for="PhoneNumber" class="form-control" />
+        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+    </div>
 
     <div class="mb-3">
         <label asp-for="Password" class="form-label"></label>
@@ -37,7 +39,7 @@
     </div>
 
     <button type="submit" class="btn btn-success">Register</button>
-    <a asp-action="Login" class="btn btn-link">Already have an count </a>
+    <a asp-action="Login" class="btn btn-link">Already have an account?</a>
 </form>
 
 @section Scripts {
