@@ -1,0 +1,147 @@
+﻿@model MissingPersons.MVC.Models.EditReportViewModel
+@{
+    ViewData["Title"] = "Edit report";
+}
+
+<div class="container my-4" style="max-width:800px">
+    <h2 class="mb-4">Edit report</h2>
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="TargetType" />
+
+        <!-- البيانات الأساسية -->
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label"></label>
+            <input asp-for="Title" class="form-control" maxlength="200" />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="EventDate" class="form-label">When did it happen?</label>
+            <input asp-for="EventDate" class="form-control" />
+        </div>
+
+        <!-- الموقع -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="City" class="form-label"></label>
+                <input asp-for="City" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Address" class="form-label"></label>
+                <input asp-for="Address" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Latitude" class="form-label"></label>
+                <input asp-for="Latitude" class="form-control" type="number" step="any" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Longitude" class="form-label"></label>
+                <input asp-for="Longitude" class="form-control" type="number" step="any" />
+            </div>
+        </div>
+
+        @if (Model.TargetType == "Person" && Model.PersonDetail != null)
+        {
+            <!-- تفاصيل الشخص -->
+            <div class="border rounded p-3 mb-3">
+                <h5>Person details</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="PersonDetail!.PersonName" class="form-label">Name</label>
+                        <input asp-for="PersonDetail!.PersonName" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="PersonDetail!.Age" class="form-label">Age</label>
+                        <input asp-for="PersonDetail!.Age" class="form-control" type="number" min="0" max="120" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="PersonDetail!.Gender" class="form-label">Gender</label>
+                        <select asp-for="PersonDetail!.Gender" class="form-select">
+                            <option value="">-</option>
+                            <option>Male</option>
+                            <option>Female</option>
+                            <option>Unknown</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PersonDetail!.HairColor" class="form-label">Hair color</label>
+                        <input asp-for="PersonDetail!.HairColor" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PersonDetail!.EyeColor" class="form-label">Eye color</label>
+                        <input asp-for="PersonDetail!.EyeColor" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PersonDetail!.Height" class="form-label">Height (cm)</label>
+                        <input asp-for="PersonDetail!.Height" class="form-control" type="number" step="any" min="1" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="PersonDetail!.ClothingDescription" class="form-label">Clothing</label>
+                        <input asp-for="PersonDetail!.ClothingDescription" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="PersonDetail!.DistinguishingMarks" class="form-label">Distinguishing marks</label>
+                        <input asp-for="PersonDetail!.DistinguishingMarks" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="PersonDetail!.MedicalCondition" class="form-label">Medical condition</label>
+                        <input asp-for="PersonDetail!.MedicalCondition" class="form-control" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="PersonDetail!.ContactPhoneForFamily" class="form-label">Contact phone</label>
+                        <input asp-for="PersonDetail!.ContactPhoneForFamily" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Model.TargetType == "Item" && Model.ItemDetail != null)
+        {
+            <!-- تفاصيل الغرض -->
+            <div class="border rounded p-3 mb-3">
+                <h5>Item details</h5>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="ItemDetail!.CategoryId" class="form-label">Category</label>
+                        <select asp-for="ItemDetail!.CategoryId" asp-items="Model.Categories" class="form-select">
+                            <option value="">Select a category</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ItemDetail!.Brand" class="form-label">Brand</label>
+                        <input asp-for="ItemDetail!.Brand" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="ItemDetail!.Model" class="form-label">Model</label>
+                        <input asp-for="ItemDetail!.Model" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ItemDetail!.Color" class="form-label">Color</label>
+                        <input asp-for="ItemDetail!.Color" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ItemDetail!.SerialNumber" class="form-label">Serial number</label>
+                        <input asp-for="ItemDetail!.SerialNumber" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="ItemDetail!.Size" class="form-label">Size</label>
+                        <input asp-for="ItemDetail!.Size" class="form-control" />
+                    </div>
+                </div>
+            </div>
+        }
+
+        <button type="submit" class="btn btn-primary">Save changes</button>
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Cancel</a>
+    </form>
+</div>

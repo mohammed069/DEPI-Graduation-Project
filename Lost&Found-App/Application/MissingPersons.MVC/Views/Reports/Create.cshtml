@@ -1,0 +1,217 @@
+﻿@model MissingPersons.MVC.Models.CreateReportViewModel
+@{
+    ViewData["Title"] = "New report";
+}
+
+<div class="container my-4" style="max-width:800px">
+    <h2 class="mb-4">New report</h2>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <!-- نوع البلاغ -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="ReportType" class="form-label">What happened?</label>
+                <select asp-for="ReportType" class="form-select">
+                    <option value="Lost">I lost something / someone is missing</option>
+                    <option value="Found">I found something / someone</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="TargetType" class="form-label">It is a</label>
+                <select asp-for="TargetType" class="form-select" id="targetType">
+                    <option value="Item">Item</option>
+                    <option value="Person">Person</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- البيانات الأساسية -->
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label"></label>
+            <input asp-for="Title" class="form-control" maxlength="200" />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="EventDate" class="form-label">When did it happen?</label>
+            <input asp-for="EventDate" class="form-control" />
+        </div>
+
+        <!-- الموقع -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="City" class="form-label"></label>
+                <input asp-for="City" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Address" class="form-label"></label>
+                <input asp-for="Address" class="form-control" />
+            </div>
+            <div class="col-md-5">
+                <label asp-for="Latitude" class="form-label"></label>
+                <input asp-for="Latitude" id="lat" class="form-control" type="number" step="any" />
+            </div>
+            <div class="col-md-5">
+                <label asp-for="Longitude" class="form-label"></label>
+                <input asp-for="Longitude" id="lng" class="form-control" type="number" step="any" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" id="useLocation" class="btn btn-outline-secondary w-100">My location</button>
+            </div>
+        </div>
+
+        <!-- تفاصيل الشخص -->
+        <div id="personSection" class="border rounded p-3 mb-3">
+            <h5>Person details</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="PersonDetail!.PersonName" class="form-label">Name</label>
+                    <input asp-for="PersonDetail!.PersonName" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="PersonDetail!.Age" class="form-label">Age</label>
+                    <input asp-for="PersonDetail!.Age" class="form-control" type="number" min="0" max="120" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="PersonDetail!.Gender" class="form-label">Gender</label>
+                    <select asp-for="PersonDetail!.Gender" class="form-select">
+                        <option value="">-</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Unknown</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PersonDetail!.HairColor" class="form-label">Hair color</label>
+                    <input asp-for="PersonDetail!.HairColor" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PersonDetail!.EyeColor" class="form-label">Eye color</label>
+                    <input asp-for="PersonDetail!.EyeColor" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="PersonDetail!.Height" class="form-label">Height (cm)</label>
+                    <input asp-for="PersonDetail!.Height" class="form-control" type="number" step="any" min="1" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="PersonDetail!.ClothingDescription" class="form-label">Clothing</label>
+                    <input asp-for="PersonDetail!.ClothingDescription" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="PersonDetail!.DistinguishingMarks" class="form-label">Distinguishing marks</label>
+                    <input asp-for="PersonDetail!.DistinguishingMarks" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="PersonDetail!.MedicalCondition" class="form-label">Medical condition</label>
+                    <input asp-for="PersonDetail!.MedicalCondition" class="form-control" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="PersonDetail!.ContactPhoneForFamily" class="form-label">Contact phone</label>
+                    <input asp-for="PersonDetail!.ContactPhoneForFamily" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- تفاصيل الغرض -->
+        <div id="itemSection" class="border rounded p-3 mb-3">
+            <h5>Item details</h5>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="ItemDetail!.CategoryId" class="form-label">Category</label>
+                    <select asp-for="ItemDetail!.CategoryId" asp-items="Model.Categories" class="form-select">
+                        <option value="">Select a category</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ItemDetail!.Brand" class="form-label">Brand</label>
+                    <input asp-for="ItemDetail!.Brand" class="form-control" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ItemDetail!.Model" class="form-label">Model</label>
+                    <input asp-for="ItemDetail!.Model" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ItemDetail!.Color" class="form-label">Color</label>
+                    <input asp-for="ItemDetail!.Color" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ItemDetail!.SerialNumber" class="form-label">Serial number</label>
+                    <input asp-for="ItemDetail!.SerialNumber" class="form-control" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ItemDetail!.Size" class="form-label">Size</label>
+                    <input asp-for="ItemDetail!.Size" class="form-control" />
+                </div>
+            </div>
+        </div>
+        <!-- الصور -->
+        <div class="mb-3">
+            <label asp-for="Images" class="form-label">Images (up to 5)</label>
+            <input asp-for="Images" id="images" class="form-control" type="file" multiple accept=".jpg,.jpeg,.png,.webp" />
+            <div id="primaryChoice" class="mt-2"></div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit report</button>
+        <a asp-action="MyReports" class="btn btn-link">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        // إظهار قسم الشخص أو الغرض حسب النوع
+        const target = document.getElementById('targetType');
+        const person = document.getElementById('personSection');
+        const item = document.getElementById('itemSection');
+
+        function toggleSections() {
+            const isPerson = target.value === 'Person';
+            person.style.display = isPerson ? '' : 'none';
+            item.style.display = isPerson ? 'none' : '';
+        }
+        target.addEventListener('change', toggleSections);
+        toggleSections();
+
+        // موقعي الحالي
+        document.getElementById('useLocation').addEventListener('click', () => {
+            if (!navigator.geolocation) return alert('Location is not supported.');
+            navigator.geolocation.getCurrentPosition(
+                p => {
+                    document.getElementById('lat').value = p.coords.latitude;
+                    document.getElementById('lng').value = p.coords.longitude;
+                },
+                () => alert('Could not get your location.')
+            );
+        });
+
+        // اختيار الصورة الرئيسية + حد أقصى 5 صور
+        const images = document.getElementById('images');
+        const choice = document.getElementById('primaryChoice');
+
+        images.addEventListener('change', () => {
+            choice.innerHTML = '';
+            if (images.files.length > 5) {
+                alert('Maximum 5 images.');
+                images.value = '';
+                return;
+            }
+            if (images.files.length > 1) {
+                choice.innerHTML = '<div class="small text-muted mb-1">Main image:</div>';
+                Array.from(images.files).forEach((f, i) => {
+                    choice.innerHTML +=
+                        <div class="form-check form-check-inline" >
+                            <input class="form-check-input" type = "radio" name = "PrimaryImageIndex" value = "${i}" ${ i === 0 ? 'checked' : '' }>
+                                <label class="form-check-label" > ${ i + 1 }. ${ f.name } </label>
+                                    </div>;
+                });
+            }
+        });
+    </script>
+}
