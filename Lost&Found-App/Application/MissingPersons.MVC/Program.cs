@@ -1,8 +1,11 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MissingPersons.BLL;
 using MissingPersons.DAL.Models;
-using Microsoft.AspNetCore.Identity;
+using MissingPersons.MVC.Helpers;
 using MissingPersons.MVC;
+using MissingPersons.MVC.Helpers;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +21,7 @@ builder.Services.AddDbContext<LostFoundContext>(options =>
 builder.Services.AddIdentity<User,IdentityRole<int>>().AddEntityFrameworkStores<LostFoundContext>().AddDefaultTokenProviders();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddBLL();
+builder.Services.AddScoped<ImageUploader>();
 
 var app = builder.Build();
 using (var scope=app.Services.CreateScope())
