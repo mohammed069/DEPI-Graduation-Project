@@ -1,0 +1,152 @@
+﻿@model List<MissingPersons.BLL.DTOs.UserVerificationDto>
+
+@{
+    // تحديد عنوان الصفحة
+    ViewData["Title"] = "Identity Verification";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+
+            <div class="card shadow-sm p-4">
+
+                @* عنوان الصفحة *@
+                <h2 class="text-center mb-4">Identity Verification</h2>
+
+                @* فورم إرسال مستند إثبات الهوية *@
+                <form asp-controller="Profile"
+                      asp-action="Verification"
+                      method="post"
+                      enctype="multipart/form-data">
+
+                    @* حماية الفورم من طلبات التزوير *@
+                    @Html.AntiForgeryToken()
+
+                    @* عرض رسائل الخطأ لو فيه مشكلة *@
+                    <div asp-validation-summary="All"
+                         class="text-danger mb-3"></div>
+
+                    @* اختيار طريقة التحقق من الهوية *@
+                    <div class="mb-3">
+                        <label class="form-label">Verification Method</label>
+
+                        <select name="method" class="form-select" required>
+                            <option value="">Select Verification Method</option>
+                            <option value="National ID">National ID</option>
+                            <option value="Passport">Passport</option>
+                        </select>
+                    </div>
+
+                    @* اختيار صورة مستند إثبات الهوية من الجهاز *@
+                    <div class="mb-3">
+                        <label class="form-label">Identity Document</label>
+
+                        <input type="file"
+                               name="document"
+                               class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp"
+                               required />
+
+                        @* توضيح أنواع الملفات المسموح بيها *@
+                        <small class="text-muted">
+                            Allowed formats: JPG, JPEG, PNG, WEBP. Maximum size: 5 MB.
+                        </small>
+                    </div>
+
+                    @* زر إرسال طلب التحقق *@
+                    <button type="submit" class="btn btn-primary w-100 mb-4">
+                        Submit Verification Request
+                    </button>
+
+                </form>
+
+                <hr />
+
+                @* عرض سجل طلبات التحقق السابقة *@
+                <h4 class="mb-3">My Verification Requests</h4>
+
+                @if (Model != null && Model.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped">
+
+                            <thead>
+                                <tr>
+                                    <th>Method</th>
+                                    <th>Status</th>
+                                    <th>Submitted Document</th>
+                                    <th>Reviewed At</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @* المرور على كل طلب تحقق وعرض بياناته *@
+                                @foreach (var verification in Model)
+                                {
+                                    <tr>
+                                        <td>@verification.Method</td>
+
+                                        <td>
+                                            @* عرض حالة الطلب بلون مختلف حسب الحالة *@
+                                            @if (verification.Status == "Approved")
+                                            {
+                                                <span class="badge bg-success">Approved</span>
+                                            }
+                                            else if (verification.Status == "Rejected")
+                                            {
+                                                <span class="badge bg-danger">Rejected</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark">
+                                                    @verification.Status
+                                                </span>
+                                            }
+                                        </td>
+
+                                        @* رابط المستند اللي المستخدم رفعه *@
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(verification.DocumentUrl))
+                                            {
+                                                <a href="@verification.DocumentUrl"
+                                                   target="_blank">
+                                                    View Document
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span>Not Available</span>
+                                            }
+                                        </td>
+
+                                        @* تاريخ مراجعة الطلب بواسطة الإدارة *@
+                                        <td>
+                                            @(verification.ReviewedAt?.ToString("dd/MM/yyyy") ?? "Not Reviewed Yet")
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    @* رسالة تظهر لو المستخدم لسه مبعتش أي طلب تحقق *@
+                    <p class="text-muted text-center">
+                        You haven't submitted any verification requests yet.
+                    </p>
+                }
+
+                @* الرجوع لصفحة البروفايل *@
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary mt-3">
+                    Back to Profile
+                </a>
+
+            </div>
+
+        </div>
+    </div>
+</div>

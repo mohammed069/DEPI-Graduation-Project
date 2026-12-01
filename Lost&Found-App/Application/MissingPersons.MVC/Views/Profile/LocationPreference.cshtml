@@ -1,0 +1,109 @@
+﻿@model MissingPersons.BLL.DTOs.UserLocationPreferenceDto
+
+@{
+    // تحديد عنوان الصفحة
+    ViewData["Title"] = "Location Preferences";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+
+            <div class="card shadow-sm p-4">
+
+                @* عنوان الصفحة *@
+                <h2 class="text-center mb-4">Location Preferences</h2>
+
+                @* الفورم المسؤول عن إرسال إعدادات الموقع للـ Controller *@
+                <form asp-controller="Profile"
+                      asp-action="LocationPreferences"
+                      method="post">
+
+                    @* حماية الفورم من طلبات التزوير *@
+                    @Html.AntiForgeryToken()
+
+                    @* عرض رسائل الخطأ لو فيه مشكلة في البيانات *@
+                    <div asp-validation-summary="All"
+                         class="text-danger mb-3"></div>
+
+                    @* إدخال خط العرض Latitude *@
+                    <div class="mb-3">
+                        <label asp-for="Latitude" class="form-label">
+                            Latitude
+                        </label>
+
+                        <input asp-for="Latitude"
+                               type="number"
+                               step="any"
+                               class="form-control"
+                               placeholder="Enter latitude" />
+
+                        <span asp-validation-for="Latitude"
+                              class="text-danger"></span>
+                    </div>
+
+                    @* إدخال خط الطول Longitude *@
+                    <div class="mb-3">
+                        <label asp-for="Longitude" class="form-label">
+                            Longitude
+                        </label>
+
+                        <input asp-for="Longitude"
+                               type="number"
+                               step="any"
+                               class="form-control"
+                               placeholder="Enter longitude" />
+
+                        <span asp-validation-for="Longitude"
+                              class="text-danger"></span>
+                    </div>
+
+                    @* تحديد المسافة اللي المستخدم مهتم بالبلاغات الموجودة داخلها *@
+                    <div class="mb-3">
+                        <label asp-for="RadiusKm" class="form-label">
+                            Search Radius (KM)
+                        </label>
+
+                        <input asp-for="RadiusKm"
+                               type="number"
+                               step="any"
+                               min="0.1"
+                               class="form-control"
+                               placeholder="Example: 10" />
+
+                        <span asp-validation-for="RadiusKm"
+                              class="text-danger"></span>
+                    </div>
+
+                    @* تحديد هل المستخدم عايز يستقبل إشعارات ولا لأ *@
+                    <div class="form-check mb-4">
+                        <input asp-for="NotifyEnabled"
+                               class="form-check-input" />
+
+                        <label asp-for="NotifyEnabled"
+                               class="form-check-label">
+                            Enable Notifications
+                        </label>
+                    </div>
+
+                    @* أزرار حفظ الإعدادات والرجوع للبروفايل *@
+                    <div class="d-grid gap-2">
+
+                        <button type="submit" class="btn btn-primary">
+                            Save Preferences
+                        </button>
+
+                        <a asp-action="Index"
+                           class="btn btn-outline-secondary">
+                            Back to Profile
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+</div>

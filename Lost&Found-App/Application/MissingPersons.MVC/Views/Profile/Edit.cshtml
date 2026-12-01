@@ -1,0 +1,90 @@
+﻿@model MissingPersons.BLL.DTOs.UserProfileDto
+
+@{
+    // تحديد عنوان الصفحة
+    ViewData["Title"] = "Edit Profile";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            <div class="card shadow-sm p-4">
+
+                @* عنوان الصفحة *@
+                <h2 class="text-center mb-4">Edit Profile</h2>
+
+                @* الفورم المسؤول عن إرسال بيانات التعديل للـ ProfileController *@
+                <form asp-controller="Profile"
+                      asp-action="Edit"
+                      method="post"
+                      enctype="multipart/form-data">
+
+                    @* حماية الفورم من طلبات التزوير CSRF *@
+                    @Html.AntiForgeryToken()
+
+                    @* عرض أي أخطاء حصلت أثناء التعديل أو رفع الصورة *@
+                    <div asp-validation-summary="All"
+                         class="text-danger mb-3"></div>
+
+                    @* حقل تعديل اسم المستخدم *@
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+
+                        <input type="text"
+                               name="FullName"
+                               value="@Model.FullName"
+                               class="form-control"
+                               maxlength="100"
+                               required />
+                    </div>
+
+                    @* قسم تعديل صورة البروفايل *@
+                    <div class="mb-3">
+                        <label class="form-label">Profile Image</label>
+
+                        @* عرض الصورة الحالية لو المستخدم عنده صورة بالفعل *@
+                        @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                        {
+                            <div class="mb-3">
+                                <img src="@Model.ProfileImageUrl"
+                                     alt="Current Profile Image"
+                                     class="rounded-circle"
+                                     style="width: 120px; height: 120px; object-fit: cover;" />
+                            </div>
+                        }
+
+                        @* اختيار صورة جديدة من جهاز المستخدم *@
+                        <input type="file"
+                               name="profileImage"
+                               class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp" />
+
+                        @* توضيح أنواع الصور المسموح بيها وحجمها الأقصى *@
+                        <small class="text-muted">
+                            Allowed formats: JPG, JPEG, PNG, WEBP. Maximum size: 5 MB.
+                        </small>
+                    </div>
+
+                    @* أزرار حفظ التعديلات أو الرجوع للبروفايل *@
+                    <div class="d-grid gap-2">
+
+                        @* إرسال البيانات للـ Controller *@
+                        <button type="submit" class="btn btn-primary">
+                            Save Changes
+                        </button>
+
+                        @* الرجوع لصفحة البروفايل بدون حفظ *@
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+</div>

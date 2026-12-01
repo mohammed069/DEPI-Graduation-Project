@@ -1,0 +1,59 @@
+﻿
+@model MissingPersons.BLL.DTOs.UserProfileDto
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            <div class="card shadow-sm p-4 text-center">
+
+                <h2 class="mb-4">My Profile</h2>
+
+                @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                {
+                    <img src="@Model.ProfileImageUrl"
+                         alt="Profile Image"
+                         class="rounded-circle mb-3"
+                         style="width: 140px; height: 140px; object-fit: cover;" />
+                }
+                else
+                {
+                    <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto mb-3"
+                         style="width: 140px; height: 140px;">
+                        No Image
+                    </div>
+                }
+
+                <h4>@Model.FullName</h4>
+
+                <div class="mt-4 d-grid gap-2">
+
+                    <a asp-controller="Profile"
+                       asp-action="Edit"
+                       class="btn btn-primary">
+                        Edit Profile
+                    </a>
+
+                    <a asp-controller="Profile"
+                       asp-action="LocationPreferences"
+                       class="btn btn-outline-primary">
+                        Location Preferences
+                    </a>
+
+                    <a asp-controller="Profile"
+                       asp-action="Verification"
+                       class="btn btn-outline-secondary">
+                        Identity Verification
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
