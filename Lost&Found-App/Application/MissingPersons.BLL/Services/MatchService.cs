@@ -1,12 +1,17 @@
-﻿namespace MissingPersons.BLL.Services;
+﻿using MissingPersons.BLL.DTOs;
+using MissingPersons.BLL.Models;
+namespace MissingPersons.BLL.Services;
 
 public class MatchService : IMatchService {
     private readonly IMatchRepository _matchRepo;
     private readonly IReportRepository _reportRepo;
+    private readonly INotificationService _notifications;
 
-    public MatchService(IMatchRepository matchRepo, IReportRepository reportRepo) {
+    public MatchService(IMatchRepository matchRepo, IReportRepository reportRepo, INotificationService notifications)
+    {
         _matchRepo = matchRepo;
         _reportRepo = reportRepo;
+        _notifications = notifications;
     }
 
     public async Task<Result<int>> GenerateMatchesForReportAsync(int reportId) {
@@ -24,8 +29,9 @@ public class MatchService : IMatchService {
             sourceReport.TargetType);
 
         var newMatches = new List<Match>();
+        var matchOwners = new List<(Match Match, int? LostUserId, int? FoundUserId)>();
 
-        foreach(var candidate in candidates) {
+        foreach (var candidate in candidates) {
             var lostReport = sourceReport.ReportType == ReportConstants.Lost ? sourceReport : candidate;
             var foundReport = sourceReport.ReportType == ReportConstants.Found ? sourceReport : candidate;
 
@@ -51,7 +57,7 @@ public class MatchService : IMatchService {
             if(totalScore < MatchConstants.MinimumMatchScore)
                 continue;
 
-            newMatches.Add(new Match {
+            var match = new Match {
                 LostReportId = lostReport.Id,
                 FoundReportId = foundReport.Id,
                 TotalScore = totalScore,
@@ -61,7 +67,9 @@ public class MatchService : IMatchService {
                 ImageScore = Math.Round(imageScore, 2),
                 Status = MatchConstants.Pending,
                 CreatedAt = DateTime.Now
-            });
+            };
+            newMatches.Add(match);
+            matchOwners.Add((match, lostReport.UserId, foundReport.UserId));
         }
 
         if(newMatches.Count == 0)
@@ -69,6 +77,23 @@ public class MatchService : IMatchService {
 
         await _matchRepo.AddRangeAsync(newMatches);
         await _matchRepo.SaveChangesAsync();
+        foreach (var item in matchOwners)
+        {
+            foreach (var userId in new[] { item.LostUserId, item.FoundUserId }.Distinct())
+            {
+                if (!userId.HasValue)
+                    continue;
+
+                await _notifications.CreateAsync(new CreateNotificationDtos
+                {
+                    UserId = userId.Value,
+                    Type = NotificationConstants.NewMatch,
+                    Message = "We found a possible match for your report.",
+                    ReferenceType = NotificationConstants.MatchRef,
+                    ReferenceId = item.Match.Id
+                });
+            }
+        }
 
         return Result<int>.Success(newMatches.Count);
     }
