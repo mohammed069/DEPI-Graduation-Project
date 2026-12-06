@@ -1,0 +1,55 @@
+﻿@model MissingPersons.MVC.Models.CategoriesViewModel
+@{
+    ViewData["Title"] = "Categories";
+}
+
+<div class="container my-4" style="max-width:800px">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Categories</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">Back to dashboard</a>
+    </div>
+
+    <!-- إضافة تصنيف -->
+    <form asp-action="CreateCategory" method="post" class="row g-2 mb-4">
+        <div class="col-md-5">
+            <input name="name" class="form-control" placeholder="Category name" required maxlength="100" />
+        </div>
+        <div class="col-md-5">
+            <select name="parentCategoryId" asp-items="Model.Items" class="form-select">
+                <option value="">No parent (main category)</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-primary w-100">Add</button>
+        </div>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="alert alert-light border text-center py-4">No categories yet.</div>
+    }
+    else
+    {
+        <table class="table align-middle">
+            <thead>
+                <tr><th>Category</th><th class="text-end">Actions</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Items)
+                {
+                    <tr>
+                        <td>@c.Text</td>
+                        <td class="text-end">
+                            <a asp-action="EditCategory" asp-route-id="@c.Value"
+                               class="btn btn-sm btn-outline-secondary">Edit</a>
+                            <form asp-action="DeleteCategory" asp-route-id="@c.Value" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this category?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

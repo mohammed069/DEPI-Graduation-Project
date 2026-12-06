@@ -8,6 +8,7 @@ public static class DependencyInjection {
     public static IServiceCollection AddBLL(this IServiceCollection services) {
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
         // Repository
+        services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IReportFlagRepository, ReportFlagRepository>();
@@ -16,6 +17,7 @@ public static class DependencyInjection {
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IChatRepository, ChatRepository>();
         //Services
+        services.AddScoped<IAdminService, AdminService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IReportFlagService, ReportFlagService>();
