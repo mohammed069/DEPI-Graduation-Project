@@ -1,0 +1,119 @@
+﻿@model List<MissingPersons.BLL.DTOs.MessageDtos>
+
+@{
+    ViewData["Title"] = "Conversation";
+    var conversationId = (int)ViewBag.ConversationId;
+    var currentUserId = (int)ViewBag.CurrentUserId;
+}
+
+<div class="container mt-4 mb-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Chat</h2>
+
+        <a asp-controller="Chat"
+           asp-action="Index"
+           class="btn btn-secondary">
+            Back to Conversations
+        </a>
+    </div>
+
+    <!-- منطقة عرض الرسائل -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body" style="min-height: 350px; max-height: 500px; overflow-y: auto;">
+
+            @if (Model == null || !Model.Any())
+            {
+                <div class="text-center text-muted mt-5">
+                    <p>No messages yet. Start the conversation!</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var message in Model)
+                {
+                    var isMyMessage = message.SenderId == currentUserId;
+
+                    <div class="d-flex mb-3 @(isMyMessage ? "justify-content-end" : "justify-content-start")">
+
+                        <div class="p-3 rounded shadow-sm"
+                             style="max-width: 75%; background-color: @(isMyMessage ? "#d1e7dd" : "#f1f1f1");">
+
+                            <small class="text-muted">
+                                @(isMyMessage ? "You" : "Other User")
+                            </small>
+
+                            <p class="mb-1 mt-2">
+                                @message.Content
+                            </p>
+
+                            @if (message.SentAt.HasValue)
+                            {
+                                <small class="text-muted">
+                                    @message.SentAt.Value.ToString("dd/MM/yyyy hh:mm tt")
+                                </small>
+                            }
+
+                            @if (isMyMessage)
+                            {
+                                <form asp-controller="Chat"
+                                      asp-action="DeleteMessage"
+                                      method="post"
+                                      class="mt-2">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden" name="id" value="@message.Id" />
+                                    <input type="hidden" name="conversationId" value="@conversationId" />
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger"
+                                            onclick="return confirm('Are you sure you want to delete this message?')">
+                                        Delete
+                                    </button>
+                                </form>
+                            }
+
+                        </div>
+                    </div>
+                }
+            }
+
+        </div>
+    </div>
+
+    <!-- إرسال رسالة جديدة -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            <form asp-controller="Chat"
+                  asp-action="SendMessage"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <input type="hidden"
+                       name="conversationId"
+                       value="@conversationId" />
+
+                <div class="input-group">
+
+                    <input type="text"
+                           name="content"
+                           class="form-control"
+                           placeholder="Write your message..."
+                           required
+                           maxlength="2000" />
+
+                    <button type="submit" class="btn btn-primary">
+                        Send
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>

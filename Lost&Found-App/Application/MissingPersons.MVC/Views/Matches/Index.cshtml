@@ -1,0 +1,72 @@
+﻿@model List<MissingPersons.BLL.DTOs.MatchDto>
+@{
+    ViewData["Title"] = "My Matches";
+}
+
+<div class="container mt-4">
+
+    <h2 class="mb-4">My Matches</h2>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info">
+            No matches found yet.
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var match in Model)
+            {
+                <div class="col-md-6 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-body">
+
+                            <h5>Match #@match.Id</h5>
+
+                            <p>
+                                <strong>Lost Report:</strong>
+                                @(match.LostReport?.Title ?? "Not available")
+                            </p>
+
+                            <p>
+                                <strong>Found Report:</strong>
+                                @(match.FoundReport?.Title ?? "Not available")
+                            </p>
+
+                            <p>
+                                <strong>Total Score:</strong>
+                                @match.TotalScore%
+                            </p>
+
+                            <div class="progress mb-3">
+                                <div class="progress-bar"
+                                     role="progressbar"
+                                     style="width: @(match.TotalScore)%"
+                                     aria-valuenow="@match.TotalScore"
+                                     aria-valuemin="0"
+                                     aria-valuemax="100">
+                                    @match.TotalScore%
+                                </div>
+                            </div>
+
+                            <p>
+                                <strong>Status:</strong>
+                                @match.Status
+                            </p>
+
+                            <a asp-controller="Matches"
+                               asp-action="Details"
+                               asp-route-id="@match.Id"
+                               class="btn btn-primary">
+                                View Details
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+</div>

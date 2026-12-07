@@ -1,0 +1,233 @@
+﻿@model MissingPersons.BLL.DTOs.MatchDto
+
+@{
+    ViewData["Title"] = "Match Details";
+}
+
+<div class="container mt-4 mb-5">
+
+    <h2 class="mb-4">Match Details #@Model.Id</h2>
+
+    <!-- النتيجة النهائية للتطابق -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body text-center">
+
+            <h4>Total Match Score</h4>
+
+            <h2 class="text-primary fw-bold">
+                @Model.TotalScore%
+            </h2>
+
+            <div class="progress mt-3" style="height: 20px;">
+                <div class="progress-bar"
+                     role="progressbar"
+                     style="width: @(Model.TotalScore)%"
+                     aria-valuenow="@Model.TotalScore"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
+                    @Model.TotalScore%
+                </div>
+            </div>
+
+            <p class="mt-3 mb-0">
+                <strong>Status:</strong> @Model.Status
+            </p>
+
+        </div>
+    </div>
+
+    <!-- مقارنة البلاغين -->
+    <h4 class="mb-3">Compare Reports</h4>
+
+    <div class="row">
+
+        <!-- البلاغ المفقود -->
+        <div class="col-md-6 mb-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    Lost Report
+                </div>
+
+                <div class="card-body">
+
+                    <h5>
+                        @(Model.LostReport?.Title ?? "Not available")
+                    </h5>
+
+                    @if (!string.IsNullOrEmpty(Model.LostReport?.PrimaryImageUrl))
+                    {
+                        <img src="@Model.LostReport.PrimaryImageUrl"
+                             class="img-fluid rounded mb-3"
+                             style="max-height: 250px; width: 100%; object-fit: contain;"
+                             alt="Lost report image" />
+                    }
+
+                    <p>
+                        <strong>Description:</strong>
+                        @(Model.LostReport?.Description ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>City:</strong>
+                        @(Model.LostReport?.City ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>Address:</strong>
+                        @(Model.LostReport?.Address ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>Event Date:</strong>
+                        @(Model.LostReport?.EventDate?.ToString("dd/MM/yyyy") ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>Reported By:</strong>
+                        @(Model.LostReport?.UserFullName ?? "Not available")
+                    </p>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- البلاغ الموجود -->
+        <div class="col-md-6 mb-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header bg-success text-white">
+                    Found Report
+                </div>
+
+                <div class="card-body">
+
+                    <h5>
+                        @(Model.FoundReport?.Title ?? "Not available")
+                    </h5>
+
+                    @if (!string.IsNullOrEmpty(Model.FoundReport?.PrimaryImageUrl))
+                    {
+                        <img src="@Model.FoundReport.PrimaryImageUrl"
+                             class="img-fluid rounded mb-3"
+                             style="max-height: 250px; width: 100%; object-fit: contain;"
+                             alt="Found report image" />
+                    }
+
+                    <p>
+                        <strong>Description:</strong>
+                        @(Model.FoundReport?.Description ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>City:</strong>
+                        @(Model.FoundReport?.City ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>Address:</strong>
+                        @(Model.FoundReport?.Address ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>Event Date:</strong>
+                        @(Model.FoundReport?.EventDate?.ToString("dd/MM/yyyy") ?? "Not available")
+                    </p>
+
+                    <p>
+                        <strong>Reported By:</strong>
+                        @(Model.FoundReport?.UserFullName ?? "Not available")
+                    </p>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- درجات التطابق التفصيلية -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+
+            <h4 class="mb-4">Match Score Breakdown</h4>
+
+            <!-- Location -->
+            <label class="fw-bold">Location Score</label>
+            <div class="progress mb-3">
+                <div class="progress-bar bg-info"
+                     style="width: @(Model.LocationScore)%">
+                    @Model.LocationScore%
+                </div>
+            </div>
+
+            <!-- Date -->
+            <label class="fw-bold">Date Score</label>
+            <div class="progress mb-3">
+                <div class="progress-bar bg-info"
+                     style="width: @(Model.DateScore)%">
+                    @Model.DateScore%
+                </div>
+            </div>
+
+            <!-- Description -->
+            <label class="fw-bold">Description & Attributes Score</label>
+            <div class="progress mb-3">
+                <div class="progress-bar bg-info"
+                     style="width: @(Model.DescriptionScore)%">
+                    @Model.DescriptionScore%
+                </div>
+            </div>
+
+            <!-- Image -->
+            <label class="fw-bold">Image Score</label>
+            <div class="progress mb-3">
+                <div class="progress-bar bg-info"
+                     style="width: @(Model.ImageScore)%">
+                    @Model.ImageScore%
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- أزرار قبول ورفض التطابق -->
+    @if (Model.Status == "Pending")
+    {
+        <div class="d-flex gap-2 mt-4">
+
+            <form asp-controller="Matches"
+                  asp-action="Accept"
+                  asp-route-id="@Model.Id"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit" class="btn btn-success">
+                    Accept Match
+                </button>
+
+            </form>
+
+            <form asp-controller="Matches"
+                  asp-action="Reject"
+                  asp-route-id="@Model.Id"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit"
+                        class="btn btn-danger"
+                        onclick="return confirm('Are you sure you want to reject this match?')">
+                    Reject Match
+                </button>
+
+            </form>
+
+        </div>
+    }
+
+    <a asp-controller="Matches"
+       asp-action="Index"
+       class="btn btn-secondary mt-3">
+        Back to Matches
+    </a>
+
+</div>
