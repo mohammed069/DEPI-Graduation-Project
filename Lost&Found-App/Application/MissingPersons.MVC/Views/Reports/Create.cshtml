@@ -9,7 +9,6 @@
     <form asp-action="Create" method="post" enctype="multipart/form-data">
         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
-        <!-- نوع البلاغ -->
         <div class="row g-3 mb-3">
             <div class="col-md-6">
                 <label asp-for="ReportType" class="form-label">What happened?</label>
@@ -27,7 +26,6 @@
             </div>
         </div>
 
-        <!-- البيانات الأساسية -->
         <div class="mb-3">
             <label asp-for="Title" class="form-label"></label>
             <input asp-for="Title" class="form-control" maxlength="200" />
@@ -45,7 +43,6 @@
             <input asp-for="EventDate" class="form-control" />
         </div>
 
-        <!-- الموقع -->
         <div class="row g-3 mb-3">
             <div class="col-md-6">
                 <label asp-for="City" class="form-label"></label>
@@ -66,9 +63,12 @@
             <div class="col-md-2 d-flex align-items-end">
                 <button type="button" id="useLocation" class="btn btn-outline-secondary w-100">My location</button>
             </div>
+            <div class="col-12">
+                <label class="form-label text-muted small">Click on the map or drag the pin to pick the exact location:</label>
+                <div id="locationPickerMap" class="rounded border" style="height: 300px; width: 100%;"></div>
+            </div>
         </div>
 
-        <!-- تفاصيل الشخص -->
         <div id="personSection" class="border rounded p-3 mb-3">
             <h5>Person details</h5>
             <div class="row g-3">
@@ -120,7 +120,6 @@
             </div>
         </div>
 
-        <!-- تفاصيل الغرض -->
         <div id="itemSection" class="border rounded p-3 mb-3">
             <h5>Item details</h5>
             <div class="row g-3">
@@ -152,7 +151,7 @@
                 </div>
             </div>
         </div>
-        <!-- الصور -->
+
         <div class="mb-3">
             <label asp-for="Images" class="form-label">Images (up to 5)</label>
             <input asp-for="Images" id="images" class="form-control" type="file" multiple accept=".jpg,.jpeg,.png,.webp" />
@@ -166,7 +165,6 @@
 
 @section Scripts {
     <script>
-        // إظهار قسم الشخص أو الغرض حسب النوع
         const target = document.getElementById('targetType');
         const person = document.getElementById('personSection');
         const item = document.getElementById('itemSection');
@@ -179,19 +177,73 @@
         target.addEventListener('change', toggleSections);
         toggleSections();
 
-        // موقعي الحالي
+        const latInput = document.getElementById('lat');
+        const lngInput = document.getElementById('lng');
+        const initialLat = parseFloat(latInput.value) || 30.0444;
+        const initialLng = parseFloat(lngInput.value) || 31.2357;
+
+        const map = L.map('locationPickerMap').setView([initialLat, initialLng], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        let marker = null;
+        if (latInput.value && lngInput.value) {
+            marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(map);
+            bindMarkerDrag(marker);
+        }
+
+        function setPin(lat, lng, zoom) {
+            const roundedLat = Number(lat.toFixed(6));
+            const roundedLng = Number(lng.toFixed(6));
+            latInput.value = roundedLat;
+            lngInput.value = roundedLng;
+
+            if (!marker) {
+                marker = L.marker([roundedLat, roundedLng], { draggable: true }).addTo(map);
+                bindMarkerDrag(marker);
+            } else {
+                marker.setLatLng([roundedLat, roundedLng]);
+            }
+
+            if (zoom) {
+                map.setView([roundedLat, roundedLng], zoom);
+            }
+        }
+
+        function bindMarkerDrag(m) {
+            m.on('dragend', function () {
+                const pos = m.getLatLng();
+                latInput.value = Number(pos.lat.toFixed(6));
+                lngInput.value = Number(pos.lng.toFixed(6));
+            });
+        }
+
+        map.on('click', function (e) {
+            setPin(e.latlng.lat, e.latlng.lng, null);
+        });
+
+        function syncFromInputs() {
+            const lat = parseFloat(latInput.value);
+            const lng = parseFloat(lngInput.value);
+            if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                setPin(lat, lng, 14);
+            }
+        }
+        latInput.addEventListener('change', syncFromInputs);
+        lngInput.addEventListener('change', syncFromInputs);
+
         document.getElementById('useLocation').addEventListener('click', () => {
             if (!navigator.geolocation) return alert('Location is not supported.');
             navigator.geolocation.getCurrentPosition(
                 p => {
-                    document.getElementById('lat').value = p.coords.latitude;
-                    document.getElementById('lng').value = p.coords.longitude;
+                    setPin(p.coords.latitude, p.coords.longitude, 15);
                 },
                 () => alert('Could not get your location.')
             );
         });
 
-        // اختيار الصورة الرئيسية + حد أقصى 5 صور
         const images = document.getElementById('images');
         const choice = document.getElementById('primaryChoice');
 
@@ -205,11 +257,11 @@
             if (images.files.length > 1) {
                 choice.innerHTML = '<div class="small text-muted mb-1">Main image:</div>';
                 Array.from(images.files).forEach((f, i) => {
-                    choice.innerHTML +=
-                        <div class="form-check form-check-inline" >
-                            <input class="form-check-input" type = "radio" name = "PrimaryImageIndex" value = "${i}" ${ i === 0 ? 'checked' : '' }>
-                                <label class="form-check-label" > ${ i + 1 }. ${ f.name } </label>
-                                    </div>;
+                    choice.innerHTML += `
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="PrimaryImageIndex" value="${i}" ${i === 0 ? 'checked' : ''}>
+                                    <label class="form-check-label">${i + 1}. ${f.name}</label>
+                                </div>`;
                 });
             }
         });

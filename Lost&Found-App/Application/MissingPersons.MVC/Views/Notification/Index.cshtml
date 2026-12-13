@@ -1,0 +1,83 @@
+﻿@model List<MissingPersons.BLL.DTOs.NotificationDtos>
+@{
+    ViewData["Title"] = "Notifications";
+    var hasUnread = Model != null && Model.Any(n => !n.IsRead);
+}
+
+<div class="container my-4" style="max-width: 850px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Notifications</h2>
+            <p class="text-muted mb-0">Stay updated on matches and messages</p>
+        </div>
+
+        @if(hasUnread) {
+            <form asp-controller="Notification" asp-action="MarkAllAsRead" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-primary btn-sm fw-semibold">
+                    Mark All as Read
+                </button>
+            </form>
+        }
+    </div>
+
+    @if(Model == null || !Model.Any()) {
+        <div class="card shadow-sm border-0 rounded-4 p-5 text-center">
+            <h5 class="fw-bold text-secondary mb-2">No notifications yet</h5>
+            <p class="text-muted mb-0">When a match or new message arrives, it will appear here.</p>
+        </div>
+    } else {
+        <div class="list-group shadow-sm rounded-4 overflow-hidden">
+            @foreach(var item in Model) {
+                <div class="list-group-item p-3 @(item.IsRead ? "bg-white" : "bg-light border-start border-4 border-primary")">
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="badge @(item.IsRead ? "bg-secondary" : "bg-primary")">
+                                    @(item.Type ?? "Update")
+                                </span>
+                                @if(item.CreatedAt.HasValue) {
+                                    <small class="text-muted">
+                                        @item.CreatedAt.Value.ToString("dd MMM yyyy - hh:mm tt")
+                                    </small>
+                                }
+                            </div>
+
+                            <p class="mb-2 @(item.IsRead ? "text-secondary" : "fw-semibold text-dark")">
+                                @item.Message
+                            </p>
+
+                            <div class="d-flex gap-2">
+                                @if(item.ReferenceType == "Match" && item.ReferenceId.HasValue) {
+                                    <a asp-controller="Matches"
+                                       asp-action="Details"
+                                       asp-route-id="@item.ReferenceId.Value"
+                                       class="btn btn-sm btn-primary">
+                                        View Match
+                                    </a>
+                                } else if(item.ReferenceType == "Conversation" && item.ReferenceId.HasValue) {
+                                    <a asp-controller="Chat"
+                                       asp-action="Conversation"
+                                       asp-route-id="@item.ReferenceId.Value"
+                                       class="btn btn-sm btn-primary">
+                                        Open Chat
+                                    </a>
+                                }
+                            </div>
+                        </div>
+
+                        @if(!item.IsRead) {
+                            <form asp-controller="Notification" asp-action="MarkAsRead" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    Mark as Read
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

@@ -12,7 +12,6 @@
         <input type="hidden" asp-for="Id" />
         <input type="hidden" asp-for="TargetType" />
 
-        <!-- البيانات الأساسية -->
         <div class="mb-3">
             <label asp-for="Title" class="form-label"></label>
             <input asp-for="Title" class="form-control" maxlength="200" />
@@ -30,7 +29,6 @@
             <input asp-for="EventDate" class="form-control" />
         </div>
 
-        <!-- الموقع -->
         <div class="row g-3 mb-3">
             <div class="col-md-6">
                 <label asp-for="City" class="form-label"></label>
@@ -40,19 +38,24 @@
                 <label asp-for="Address" class="form-label"></label>
                 <input asp-for="Address" class="form-control" />
             </div>
-            <div class="col-md-6">
+            <div class="col-md-5">
                 <label asp-for="Latitude" class="form-label"></label>
-                <input asp-for="Latitude" class="form-control" type="number" step="any" />
+                <input asp-for="Latitude" id="lat" class="form-control" type="number" step="any" />
             </div>
-            <div class="col-md-6">
+            <div class="col-md-5">
                 <label asp-for="Longitude" class="form-label"></label>
-                <input asp-for="Longitude" class="form-control" type="number" step="any" />
+                <input asp-for="Longitude" id="lng" class="form-control" type="number" step="any" />
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="button" id="useLocation" class="btn btn-outline-secondary w-100">My location</button>
+            </div>
+            <div class="col-12">
+                <label class="form-label text-muted small">Click on the map or drag the pin to update the location:</label>
+                <div id="editLocationMap" class="rounded border" style="height: 300px; width: 100%;"></div>
             </div>
         </div>
 
-        @if (Model.TargetType == "Person" && Model.PersonDetail != null)
-        {
-            <!-- تفاصيل الشخص -->
+        @if(Model.TargetType == "Person" && Model.PersonDetail != null) {
             <div class="border rounded p-3 mb-3">
                 <h5>Person details</h5>
                 <div class="row g-3">
@@ -105,9 +108,7 @@
             </div>
         }
 
-        @if (Model.TargetType == "Item" && Model.ItemDetail != null)
-        {
-            <!-- تفاصيل الغرض -->
+        @if(Model.TargetType == "Item" && Model.ItemDetail != null) {
             <div class="border rounded p-3 mb-3">
                 <h5>Item details</h5>
                 <div class="row g-3">
@@ -145,3 +146,75 @@
         <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Cancel</a>
     </form>
 </div>
+
+@section Scripts {
+    <script>
+        const latInput = document.getElementById('lat');
+        const lngInput = document.getElementById('lng');
+        const hasCoords = latInput.value !== '' && lngInput.value !== '';
+        const initialLat = parseFloat(latInput.value) || 30.0444;
+        const initialLng = parseFloat(lngInput.value) || 31.2357;
+
+        const map = L.map('editLocationMap').setView([initialLat, initialLng], hasCoords ? 14 : 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        let marker = null;
+        if (hasCoords) {
+            marker = L.marker([initialLat, initialLng], { draggable: true }).addTo(map);
+            bindMarkerDrag(marker);
+        }
+
+        function setPin(lat, lng, zoom) {
+            const roundedLat = Number(lat.toFixed(6));
+            const roundedLng = Number(lng.toFixed(6));
+            latInput.value = roundedLat;
+            lngInput.value = roundedLng;
+
+            if (!marker) {
+                marker = L.marker([roundedLat, roundedLng], { draggable: true }).addTo(map);
+                bindMarkerDrag(marker);
+            } else {
+                marker.setLatLng([roundedLat, roundedLng]);
+            }
+
+            if (zoom) {
+                map.setView([roundedLat, roundedLng], zoom);
+            }
+        }
+
+        function bindMarkerDrag(m) {
+            m.on('dragend', function () {
+                const pos = m.getLatLng();
+                latInput.value = Number(pos.lat.toFixed(6));
+                lngInput.value = Number(pos.lng.toFixed(6));
+            });
+        }
+
+        map.on('click', function (e) {
+            setPin(e.latlng.lat, e.latlng.lng, null);
+        });
+
+        function syncFromInputs() {
+            const lat = parseFloat(latInput.value);
+            const lng = parseFloat(lngInput.value);
+            if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                setPin(lat, lng, 14);
+            }
+        }
+        latInput.addEventListener('change', syncFromInputs);
+        lngInput.addEventListener('change', syncFromInputs);
+
+        document.getElementById('useLocation').addEventListener('click', () => {
+            if (!navigator.geolocation) return alert('Location is not supported.');
+            navigator.geolocation.getCurrentPosition(
+                p => {
+                    setPin(p.coords.latitude, p.coords.longitude, 15);
+                },
+                () => alert('Could not get your location.')
+            );
+        });
+    </script>
+}

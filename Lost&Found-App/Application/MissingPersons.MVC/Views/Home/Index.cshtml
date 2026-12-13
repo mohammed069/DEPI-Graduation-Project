@@ -100,6 +100,12 @@
                                 <span><strong>City:</strong> @(report.City ?? "N/A")</span>
                                 <span>@(report.EventDate?.ToString("dd MMM yyyy") ?? "")</span>
                             </div>
+                            <a asp-controller="Reports"
+                               asp-action="Details"
+                               asp-route-id="@report.Id"
+                               class="btn btn-outline-primary btn-sm mt-3 w-100 fw-semibold">
+                                View Details
+                            </a>
                         </div>
                     </div>
                 </div>

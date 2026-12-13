@@ -1,109 +1,185 @@
 ﻿@model MissingPersons.BLL.DTOs.UserLocationPreferenceDto
 
 @{
-    // تحديد عنوان الصفحة
     ViewData["Title"] = "Location Preferences";
 }
 
-<div class="container mt-5">
+<div class="container mt-5 mb-5">
     <div class="row justify-content-center">
-        <div class="col-md-7">
-
+        <div class="col-md-8">
             <div class="card shadow-sm p-4">
-
-                @* عنوان الصفحة *@
                 <h2 class="text-center mb-4">Location Preferences</h2>
 
-                @* الفورم المسؤول عن إرسال إعدادات الموقع للـ Controller *@
                 <form asp-controller="Profile"
                       asp-action="LocationPreferences"
                       method="post">
-
-                    @* حماية الفورم من طلبات التزوير *@
                     @Html.AntiForgeryToken()
 
-                    @* عرض رسائل الخطأ لو فيه مشكلة في البيانات *@
-                    <div asp-validation-summary="All"
-                         class="text-danger mb-3"></div>
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-                    @* إدخال خط العرض Latitude *@
                     <div class="mb-3">
-                        <label asp-for="Latitude" class="form-label">
-                            Latitude
-                        </label>
-
-                        <input asp-for="Latitude"
-                               type="number"
-                               step="any"
-                               class="form-control"
-                               placeholder="Enter latitude" />
-
-                        <span asp-validation-for="Latitude"
-                              class="text-danger"></span>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label mb-0 fw-semibold">Pick Alert Center on Map</label>
+                            <button type="button" id="useMyLocationBtn" class="btn btn-sm btn-outline-primary">
+                                Use My Current Location
+                            </button>
+                        </div>
+                        <div id="preferenceMap" class="rounded border" style="height: 320px; width: 100%;"></div>
+                        <small class="text-muted">Click anywhere on the map or drag the marker to set your alert zone.</small>
                     </div>
 
-                    @* إدخال خط الطول Longitude *@
-                    <div class="mb-3">
-                        <label asp-for="Longitude" class="form-label">
-                            Longitude
-                        </label>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="Latitude" class="form-label">Latitude</label>
+                            <input asp-for="Latitude"
+                                   id="prefLat"
+                                   type="number"
+                                   step="any"
+                                   class="form-control"
+                                   placeholder="Enter latitude" />
+                            <span asp-validation-for="Latitude" class="text-danger"></span>
+                        </div>
 
-                        <input asp-for="Longitude"
-                               type="number"
-                               step="any"
-                               class="form-control"
-                               placeholder="Enter longitude" />
+                        <div class="col-md-4">
+                            <label asp-for="Longitude" class="form-label">Longitude</label>
+                            <input asp-for="Longitude"
+                                   id="prefLng"
+                                   type="number"
+                                   step="any"
+                                   class="form-control"
+                                   placeholder="Enter longitude" />
+                            <span asp-validation-for="Longitude" class="text-danger"></span>
+                        </div>
 
-                        <span asp-validation-for="Longitude"
-                              class="text-danger"></span>
+                        <div class="col-md-4">
+                            <label asp-for="RadiusKm" class="form-label">Search Radius (KM)</label>
+                            <input asp-for="RadiusKm"
+                                   id="prefRadius"
+                                   type="number"
+                                   step="any"
+                                   min="0.1"
+                                   class="form-control"
+                                   placeholder="Example: 10" />
+                            <span asp-validation-for="RadiusKm" class="text-danger"></span>
+                        </div>
                     </div>
 
-                    @* تحديد المسافة اللي المستخدم مهتم بالبلاغات الموجودة داخلها *@
-                    <div class="mb-3">
-                        <label asp-for="RadiusKm" class="form-label">
-                            Search Radius (KM)
-                        </label>
-
-                        <input asp-for="RadiusKm"
-                               type="number"
-                               step="any"
-                               min="0.1"
-                               class="form-control"
-                               placeholder="Example: 10" />
-
-                        <span asp-validation-for="RadiusKm"
-                              class="text-danger"></span>
-                    </div>
-
-                    @* تحديد هل المستخدم عايز يستقبل إشعارات ولا لأ *@
                     <div class="form-check mb-4">
-                        <input asp-for="NotifyEnabled"
-                               class="form-check-input" />
-
-                        <label asp-for="NotifyEnabled"
-                               class="form-check-label">
+                        <input type="checkbox"
+                               name="NotifyEnabled"
+                               value="true"
+                               checked="@(Model.NotifyEnabled == true)"
+                               class="form-check-input"
+                               id="NotifyEnabled" />
+                        <input type="hidden" name="NotifyEnabled" value="false" />
+                        <label for="NotifyEnabled" class="form-check-label">
                             Enable Notifications
                         </label>
                     </div>
 
-                    @* أزرار حفظ الإعدادات والرجوع للبروفايل *@
                     <div class="d-grid gap-2">
-
-                        <button type="submit" class="btn btn-primary">
-                            Save Preferences
-                        </button>
-
-                        <a asp-action="Index"
-                           class="btn btn-outline-secondary">
-                            Back to Profile
-                        </a>
-
+                        <button type="submit" class="btn btn-primary">Save Preferences</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Back to Profile</a>
                     </div>
-
                 </form>
-
             </div>
-
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        const latInput = document.getElementById('prefLat');
+        const lngInput = document.getElementById('prefLng');
+        const radiusInput = document.getElementById('prefRadius');
+
+        const hasCoords = latInput.value !== '' && lngInput.value !== '';
+        const initialLat = parseFloat(latInput.value) || 30.0444;
+        const initialLng = parseFloat(lngInput.value) || 31.2357;
+        const initialRadiusKm = parseFloat(radiusInput.value) || 10;
+
+        const map = L.map('preferenceMap').setView([initialLat, initialLng], hasCoords ? 12 : 10);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        let marker = null;
+        let radiusCircle = null;
+
+        function updateZone(lat, lng, zoom) {
+            const roundedLat = Number(lat.toFixed(6));
+            const roundedLng = Number(lng.toFixed(6));
+            const radiusMeters = (parseFloat(radiusInput.value) || 10) * 1000;
+
+            latInput.value = roundedLat;
+            lngInput.value = roundedLng;
+
+            if (!marker) {
+                marker = L.marker([roundedLat, roundedLng], { draggable: true }).addTo(map);
+                marker.on('dragend', function () {
+                    const pos = marker.getLatLng();
+                    updateZone(pos.lat, pos.lng, null);
+                });
+            } else {
+                marker.setLatLng([roundedLat, roundedLng]);
+            }
+
+            if (!radiusCircle) {
+                radiusCircle = L.circle([roundedLat, roundedLng], {
+                    radius: radiusMeters,
+                    color: '#2563eb',
+                    fillColor: '#3b82f6',
+                    fillOpacity: 0.15
+                }).addTo(map);
+            } else {
+                radiusCircle.setLatLng([roundedLat, roundedLng]);
+                radiusCircle.setRadius(radiusMeters);
+            }
+
+            if (zoom) {
+                map.setView([roundedLat, roundedLng], zoom);
+            }
+        }
+
+        if (hasCoords) {
+            updateZone(initialLat, initialLng, null);
+        }
+
+        map.on('click', function (e) {
+            updateZone(e.latlng.lat, e.latlng.lng, null);
+        });
+
+        radiusInput.addEventListener('input', function () {
+            if (radiusCircle) {
+                const radiusMeters = (parseFloat(radiusInput.value) || 1) * 1000;
+                radiusCircle.setRadius(radiusMeters);
+            }
+        });
+
+        function syncFromInputs() {
+            const lat = parseFloat(latInput.value);
+            const lng = parseFloat(lngInput.value);
+            if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                updateZone(lat, lng, 12);
+            }
+        }
+        latInput.addEventListener('change', syncFromInputs);
+        lngInput.addEventListener('change', syncFromInputs);
+
+        document.getElementById('useMyLocationBtn').addEventListener('click', function () {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser.');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                function (pos) {
+                    updateZone(pos.coords.latitude, pos.coords.longitude, 13);
+                },
+                function () {
+                    alert('Unable to retrieve your location.');
+                }
+            );
+        });
+    </script>
+}

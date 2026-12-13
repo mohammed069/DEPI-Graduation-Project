@@ -33,6 +33,9 @@
     <title>@ViewData["Title"] - MissingPersons.MVC</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin="" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MissingPersons.MVC.styles.css" asp-append-version="true" />
 </head>
@@ -40,7 +43,6 @@
     <header>
         <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
             <div class="container-fluid">
-
                 <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
                     MissingPersons.MVC
                 </a>
@@ -51,86 +53,61 @@
                 </button>
 
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-
                     <ul class="navbar-nav flex-grow-1">
-
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
-                                Home
-                            </a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
 
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">
-                                Privacy
-                            </a>
-                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Reports" asp-action="MyReports">My Reports</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Reports" asp-action="Create">+ New Report</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Matches" asp-action="Index">Matches</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Chat" asp-action="Index">Chat</a>
+                            </li>
+                        }
 
                         @if (User.IsInRole(MissingPersons.MVC.AppRole.Admin))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark fw-semibold" asp-controller="Admins" asp-action="Index">
-                                    Admin
-                                </a>
+                                <a class="nav-link text-dark fw-semibold" asp-controller="Admins" asp-action="Index">Admin</a>
                             </li>
                         }
-
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Matches" asp-action="Index">
-                                    Matches
-                                </a>
-                            </li>
-
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Chat" asp-action="Index">
-                                    Chat
-                                </a>
-                            </li>
-                        }
-
                     </ul>
 
                     <ul class="navbar-nav align-items-center">
-
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <!-- Notifications Dropdown -->
                             <li class="nav-item dropdown">
-
                                 <a class="nav-link dropdown-toggle text-dark"
                                    href="#"
                                    id="notificationDropdown"
                                    role="button"
                                    data-bs-toggle="dropdown"
                                    aria-expanded="false">
-
                                     Notifications
-
                                     @if (unreadCount > 0)
                                     {
-                                        <span class="badge bg-danger">
-                                            @unreadCount
-                                        </span>
+                                        <span class="badge bg-danger">@unreadCount</span>
                                     }
-
                                 </a>
 
                                 <ul class="dropdown-menu dropdown-menu-end p-2"
                                     aria-labelledby="notificationDropdown"
                                     style="width: 320px; max-height: 400px; overflow-y: auto;">
-
-                                    <li class="dropdown-header fw-bold">
-                                        Your Notifications
-                                    </li>
+                                    <li class="dropdown-header fw-bold">Your Notifications</li>
 
                                     @if (!notifications.Any())
                                     {
                                         <li>
-                                            <span class="dropdown-item-text text-muted">
-                                                No notifications yet.
-                                            </span>
+                                            <span class="dropdown-item-text text-muted">No notifications yet.</span>
                                         </li>
                                     }
                                     else
@@ -138,14 +115,8 @@
                                         @foreach (var notification in notifications)
                                         {
                                             <li class="dropdown-item text-wrap @(notification.IsRead ? "" : "bg-light")">
-
-                                                <p class="mb-1">
-                                                    @notification.Message
-                                                </p>
-
-                                                <small class="text-muted">
-                                                    @notification.CreatedAt?.ToString("dd/MM/yyyy hh:mm tt")
-                                                </small>
+                                                <p class="mb-1">@notification.Message</p>
+                                                <small class="text-muted">@notification.CreatedAt?.ToString("dd/MM/yyyy hh:mm tt")</small>
 
                                                 @if (!notification.IsRead)
                                                 {
@@ -153,71 +124,40 @@
                                                           asp-action="MarkAsRead"
                                                           method="post"
                                                           class="mt-2">
-
                                                         @Html.AntiForgeryToken()
-
-                                                        <input type="hidden"
-                                                               name="id"
-                                                               value="@notification.Id" />
-
-                                                        <button type="submit"
-                                                                class="btn btn-sm btn-outline-primary">
-                                                            Mark as Read
-                                                        </button>
-
+                                                        <input type="hidden" name="id" value="@notification.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-primary">Mark as Read</button>
                                                     </form>
                                                 }
-
                                             </li>
-
-                                            <li>
-                                                <hr class="dropdown-divider" />
-                                            </li>
+                                            <li><hr class="dropdown-divider" /></li>
                                         }
+                                        <li class="text-center">
+                                            <a asp-controller="Notification" asp-action="Index" class="btn btn-sm btn-link">View All</a>
+                                        </li>
                                     }
-
-                                    <li>
-                                        <a asp-controller="Notification"
-                                           asp-action="Index"
-                                           class="dropdown-item text-primary text-center">
-                                            View All Notifications
-                                        </a>
-                                    </li>
-
                                 </ul>
                             </li>
 
                             <li class="nav-item">
-                                <span class="nav-link text-dark fw-semibold">
-                                    Hello, @User.Identity.Name
-                                </span>
+                                <a class="nav-link text-dark fw-semibold" asp-controller="Profile" asp-action="Index">Profile</a>
                             </li>
-
                             <li class="nav-item">
                                 <form asp-controller="Accounts" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-link nav-link text-danger">
-                                        Logout
-                                    </button>
+                                    <button type="submit" class="btn btn-link nav-link text-danger">Logout</button>
                                 </form>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Accounts" asp-action="Register">
-                                    Register
-                                </a>
+                                <a class="nav-link text-dark" asp-controller="Accounts" asp-action="Register">Register</a>
                             </li>
-
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Accounts" asp-action="Login">
-                                    Login
-                                </a>
+                                <a class="nav-link text-dark" asp-controller="Accounts" asp-action="Login">Login</a>
                             </li>
                         }
-
                     </ul>
-
                 </div>
             </div>
         </nav>
@@ -232,15 +172,16 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2026 - MissingPersons.MVC -
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            &copy; 2026 - MissingPersons.MVC - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
-
 </body>
 </html>
