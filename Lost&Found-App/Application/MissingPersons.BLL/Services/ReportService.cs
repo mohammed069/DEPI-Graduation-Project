@@ -63,14 +63,17 @@ public class ReportService : IReportService {
         try {
             await _repo.AddAsync(report);
             await _repo.SaveChangesAsync();
-
-            await _matchService.GenerateMatchesForReportAsync(report.Id);
-
-            return Result<int>.Success(report.Id);
         } catch(DbUpdateException) {
             return Result<int>.Failure(
                 new Error("Report.SaveFailed", "Could not save the report."));
         }
+
+        try {
+            await _matchService.GenerateMatchesForReportAsync(report.Id);
+        } catch(Exception) {
+        }
+
+        return Result<int>.Success(report.Id);
     }
 
     public async Task<Result<ReportDto>> GetByIdAsync(int id) {

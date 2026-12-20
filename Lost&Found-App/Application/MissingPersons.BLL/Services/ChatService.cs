@@ -1,68 +1,67 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-using FluentValidation;
+﻿using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using MissingPersons.BLL.DTOs;
 using MissingPersons.BLL.Models;
 using MissingPersons.DAL.Models;
 using MissingPersons.DAL.Repositories;
 
-
 namespace MissingPersons.BLL.Services;
 
-public class ChatService : IChatService
-{
+public class ChatService : IChatService {
     private readonly IChatRepository _repo;
+    private readonly IMatchRepository _matchRepo;
     private readonly INotificationService _notifications;
     private readonly IValidator<SendMessageDtos> _sendValidator;
 
     public ChatService(
         IChatRepository repo,
+        IMatchRepository matchRepo,
         INotificationService notifications,
-        IValidator<SendMessageDtos> sendValidator)
-    {
+        IValidator<SendMessageDtos> sendValidator) {
         _repo = repo;
+        _matchRepo = matchRepo;
         _notifications = notifications;
         _sendValidator = sendValidator;
     }
 
-    // ================= Conversation =================
-    public async Task<Result<int>> GetOrCreateConversationAsync(int matchId)
-    {
+    public async Task<Result<int>> GetOrCreateConversationAsync(int matchId, int userId) {
+        var match = await _matchRepo.GetByIdWithDetailsAsync(matchId);
+        if(match == null)
+            return Result<int>.Failure(new Error("Chat.MatchNotFound", "Match not found."));
+
+        var isParticipant = match.LostReport?.UserId == userId || match.FoundReport?.UserId == userId;
+        if(!isParticipant)
+            return Result<int>.Failure(new Error("Chat.Forbidden", "You are not part of this match."));
+
+        if(match.Status != MatchConstants.Accepted)
+            return Result<int>.Failure(
+                new Error("Chat.MatchNotAccepted", "Chat is available only after the match is accepted."));
+
         var existing = await _repo.GetConversationByMatchIdAsync(matchId);
-        if (existing != null)
+        if(existing != null)
             return Result<int>.Success(existing.Id);
 
-        var conversation = new Conversation
-        {
+        var conversation = new Conversation {
             MatchId = matchId,
             CreatedAt = DateTime.Now
         };
 
-        try
-        {
+        try {
             await _repo.AddConversationAsync(conversation);
             await _repo.SaveChangesAsync();
             return Result<int>.Success(conversation.Id);
-        }
-        catch (DbUpdateException)
-        {
+        } catch(DbUpdateException) {
             return Result<int>.Failure(
                 new Error("Chat.CreateFailed", "Couldn't start the conversation."));
         }
     }
 
-    public async Task<Result<List<ConversationDtos>>> GetMyConversationsAsync(int userId)
-    {
+    public async Task<Result<List<ConversationDtos>>> GetMyConversationsAsync(int userId) {
         var list = await _repo.GetConversationsByUserIdAsync(userId);
 
-        var dtos = list.Select(c =>
-        {
+        var dtos = list.Select(c => {
             var last = c.Messages.OrderByDescending(m => m.SentAt).FirstOrDefault();
-            return new ConversationDtos
-            {
+            return new ConversationDtos {
                 Id = c.Id,
                 MatchId = c.MatchId,
                 CreatedAt = c.CreatedAt,
@@ -73,22 +72,20 @@ public class ChatService : IChatService
 
         return Result<List<ConversationDtos>>.Success(dtos);
     }
-    // ================= Messages =================
-    public async Task<Result<int>> SendMessageAsync(SendMessageDtos dto)
-    {
+
+    public async Task<Result<int>> SendMessageAsync(SendMessageDtos dto) {
         var validation = await _sendValidator.ValidateAsync(dto);
-        if (!validation.IsValid)
+        if(!validation.IsValid)
             return Result<int>.Failure(ToError(validation));
 
         var conversation = await _repo.GetConversationByIdAsync(dto.ConversationId);
-        if (conversation == null)
+        if(conversation == null)
             return Result<int>.Failure(new Error("Chat.NotFound", "Conversation not found."));
 
-        if (!IsParticipant(conversation, dto.SenderId))
+        if(!IsParticipant(conversation, dto.SenderId))
             return Result<int>.Failure(new Error("Chat.Forbidden", "You are not part of this conversation."));
 
-        var message = new Message
-        {
+        var message = new Message {
             ConversationId = dto.ConversationId,
             SenderId = dto.SenderId,
             Content = dto.Content.Trim(),
@@ -96,22 +93,16 @@ public class ChatService : IChatService
             IsRead = false
         };
 
-        try
-        {
+        try {
             await _repo.AddMessageAsync(message);
             await _repo.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
+        } catch(DbUpdateException) {
             return Result<int>.Failure(new Error("Chat.SendFailed", "Couldn't send the message."));
         }
 
-        // notify the other person (a failed notification shouldn't fail the send)
         var otherUserId = GetOtherUserId(conversation, dto.SenderId);
-        if (otherUserId.HasValue)
-        {
-            await _notifications.CreateAsync(new CreateNotificationDtos
-            {
+        if(otherUserId.HasValue) {
+            await _notifications.CreateAsync(new CreateNotificationDtos {
                 UserId = otherUserId.Value,
                 Type = NotificationConstants.NewMessage,
                 Message = "You have a new message.",
@@ -122,20 +113,18 @@ public class ChatService : IChatService
 
         return Result<int>.Success(message.Id);
     }
-    public async Task<Result<List<MessageDtos>>> GetMessagesAsync(int conversationId, int userId)
-    {
+
+    public async Task<Result<List<MessageDtos>>> GetMessagesAsync(int conversationId, int userId) {
         var conversation = await _repo.GetConversationByIdAsync(conversationId);
-        if (conversation == null)
+        if(conversation == null)
             return Result<List<MessageDtos>>.Failure(new Error("Chat.NotFound", "Conversation not found."));
 
-        if (!IsParticipant(conversation, userId))
+        if(!IsParticipant(conversation, userId))
             return Result<List<MessageDtos>>.Failure(new Error("Chat.Forbidden", "You are not part of this conversation."));
 
-        // opening the chat marks the other person's messages as read
         var unread = await _repo.GetUnreadMessagesAsync(conversationId, userId);
-        if (unread.Count > 0)
-        {
-            foreach (var m in unread)
+        if(unread.Count > 0) {
+            foreach(var m in unread)
                 m.IsRead = true;
             await _repo.SaveChangesAsync();
         }
@@ -144,33 +133,27 @@ public class ChatService : IChatService
         return Result<List<MessageDtos>>.Success(messages.Select(MapToDto).ToList());
     }
 
-    public async Task<Result<int>> GetUnreadCountAsync(int userId)
-    {
+    public async Task<Result<int>> GetUnreadCountAsync(int userId) {
         return Result<int>.Success(await _repo.GetUnreadCountAsync(userId));
     }
 
-    public async Task<Result> DeleteMessageAsync(int messageId, int userId)
-    {
+    public async Task<Result> DeleteMessageAsync(int messageId, int userId) {
         var message = await _repo.GetMessageByIdAsync(messageId);
-        if (message == null)
+        if(message == null)
             return Result.Failure(new Error("Chat.MessageNotFound", "Message not found."));
 
-        if (message.SenderId != userId)
+        if(message.SenderId != userId)
             return Result.Failure(new Error("Chat.Forbidden", "You can only delete your own messages."));
 
-        try
-        {
+        try {
             _repo.RemoveMessage(message);
             await _repo.SaveChangesAsync();
             return Result.Success();
-        }
-        catch (DbUpdateException)
-        {
+        } catch(DbUpdateException) {
             return Result.Failure(new Error("Chat.DeleteFailed", "Couldn't delete the message."));
         }
     }
 
-    //  Helpers 
     private static bool IsParticipant(Conversation c, int userId) =>
         c.Match?.LostReport?.UserId == userId || c.Match?.FoundReport?.UserId == userId;
 
@@ -182,8 +165,7 @@ public class ChatService : IChatService
     private static Error ToError(FluentValidation.Results.ValidationResult v) =>
         new("Validation", string.Join(" | ", v.Errors.Select(e => e.ErrorMessage)));
 
-    private static MessageDtos MapToDto(Message m) => new()
-    {
+    private static MessageDtos MapToDto(Message m) => new() {
         Id = m.Id,
         ConversationId = m.ConversationId,
         SenderId = m.SenderId,
@@ -192,4 +174,3 @@ public class ChatService : IChatService
         IsRead = m.IsRead ?? false
     };
 }
-
